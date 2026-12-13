@@ -28,7 +28,10 @@ class InventarioController extends ApiController
         $filtros = $request->validate([
             'tipo' => ['nullable', Rule::in(['TODOS', Lote::TIPO_INSUMO, Lote::TIPO_PRODUCTO])],
             'solo_bajo_stock' => ['nullable', Rule::in(['0', '1', 'true', 'false'])],
+            // Lotes vigentes por ítem (FEFO). El pronóstico de abastecimiento necesita todos.
+            'max_lotes' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
+        $maxLotes = (int) ($filtros['max_lotes'] ?? self::LOTES_POR_ITEM);
 
         $tipo = $filtros['tipo'] ?? 'TODOS';
         $soloBajoStock = filter_var($filtros['solo_bajo_stock'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -50,8 +53,8 @@ class InventarioController extends ApiController
 
         return $this->success([
             'fecha_corte' => now()->toDateTimeString(),
-            'insumos' => $insumos->map(fn (Insumo $i) => $this->resumenItem($i))->values()->all(),
-            'productos' => $productos->map(fn (Producto $p) => $this->resumenItem($p) + [
+            'insumos' => $insumos->map(fn (Insumo $i) => $this->resumenItem($i, $maxLotes))->values()->all(),
+            'productos' => $productos->map(fn (Producto $p) => $this->resumenItem($p, $maxLotes) + [
                 'dias_vida_util' => $p->dias_vida_util,
             ])->values()->all(),
             'totales' => [
@@ -73,7 +76,7 @@ class InventarioController extends ApiController
         ], 'Resumen de inventario.');
     }
 
-    private function resumenItem(Insumo|Producto $item): array
+    private function resumenItem(Insumo|Producto $item, int $maxLotes = self::LOTES_POR_ITEM): array
     {
         $hoy = now()->startOfDay();
 
@@ -87,7 +90,7 @@ class InventarioController extends ApiController
             'stock_minimo' => $item->stock_minimo,
             'bajo_stock_minimo' => $this->bajoMinimo($item),
             'lotes_vigentes' => $item->lotes->count(),
-            'lotes_fefo' => $item->lotes->take(self::LOTES_POR_ITEM)->map(fn (Lote $lote) => [
+            'lotes_fefo' => $item->lotes->take($maxLotes)->map(fn (Lote $lote) => [
                 'id' => $lote->id,
                 'codigo_lote' => $lote->codigo_lote,
                 'fecha_vencimiento' => $lote->fecha_vencimiento->toDateString(),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpenText, Bot, ClipboardCheck, FileText, Boxes, Building2, ClipboardList, Factory, GitFork, LayoutDashboard, LogOut, Menu, Package, Store, Truck, Users, Wheat, X } from 'lucide-react';
+import { BookOpenText, Bot, TrendingUp, ClipboardCheck, FileText, Boxes, Building2, ClipboardList, Factory, GitFork, LayoutDashboard, LogOut, Menu, Package, Store, Truck, Users, Wheat, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { IAChatProvider } from '../context/IAChatContext';
 import IAChatWidget from '../components/ia/IAChatWidget';
@@ -16,6 +16,7 @@ export const MODULOS = [
   { ruta: '/despachos', texto: 'Despachos', icono: Truck, grupo: 'operacion' },
   { ruta: '/trazabilidad', texto: 'Trazabilidad', icono: GitFork, grupo: 'operacion' },
   { ruta: '/reportes', texto: 'Reportes', icono: FileText, grupo: 'operacion' },
+  { ruta: '/predicciones', texto: 'Predicción de demanda', icono: TrendingUp, grupo: 'operacion' },
   { ruta: '/asistente', texto: 'Asistente de auditoría', icono: Bot, grupo: 'operacion' },
 
   { ruta: '/admin/insumos', texto: 'Insumos', icono: Wheat, grupo: 'admin', roles: ['admin'] },

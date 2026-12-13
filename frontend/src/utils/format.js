@@ -42,6 +42,7 @@ export const TIPOS_ALERTA = {
   PREVENTIVA_VENCIMIENTO: 'Próximo a vencer',
   VENCIMIENTO_CRITICO: 'Vencido',
   STOCK_MINIMO: 'Stock bajo el mínimo',
+  ABASTECIMIENTO_PREVISTO: 'Compra prevista',
 };
 
 export const UNIDADES = {

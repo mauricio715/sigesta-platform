@@ -15,6 +15,9 @@ export const inventarioApi = {
 export const alertasApi = {
   listar: (params) => datos(api.get('alertas', { params })),
   marcarLeida: (id) => datos(api.patch(`alertas/${id}/leer`)),
+  /** Crea/actualiza alertas ABASTECIMIENTO_PREVISTO a partir de las compras recomendadas */
+  registrarAbastecimiento: (items, resolverPendientes = false) =>
+    datos(api.post('alertas/abastecimiento-previsto', { items, resolver_pendientes: resolverPendientes })),
 };
 
 export const movimientosApi = {
@@ -47,6 +50,19 @@ export const trazabilidadApi = {
 
 export const iaApi = {
   chat: (payload) => datos(iaApiClient.post('chat', payload)),
+  /** Pronóstico de demanda + compras recomendadas (regresión lineal; lo calcula el servicio de IA) */
+  prediccion: (params) => datos(iaApiClient.get('prediccion', { params })),
+};
+
+export const ventasHistoricasApi = {
+  /** Importa un CSV/Excel de ventas (solo admin). modo: 'reemplazar' | 'sumar'; simular: valida sin guardar */
+  importar: (archivo, { modo = 'reemplazar', simular = false } = {}) => {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    formulario.append('modo', modo);
+    formulario.append('simular', simular ? '1' : '0');
+    return datos(api.post('ventas-historicas/importar', formulario));
+  },
 };
 
 // ---------------------------------------------------------------------

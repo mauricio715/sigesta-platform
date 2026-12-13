@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -19,6 +19,8 @@ from config import cors_origins, get_settings
 from schemas import ChatData, ChatRequest, ChatResponse
 from services.groq_service import AsistenteIA
 from services.laravel_client import LaravelApiError, LaravelClient
+from services.prediccion import HistorialInsuficiente
+from services.prediccion_servicio import PrediccionServicio
 
 
 @asynccontextmanager
@@ -30,6 +32,7 @@ async def lifespan(app: FastAPI):
         timeout=settings.timeout_laravel,
     )
     app.state.laravel = laravel
+    app.state.prediccion = PrediccionServicio(laravel)
     app.state.asistente = AsistenteIA(
         laravel,
         AsyncGroq(api_key=settings.groq_api_key),
@@ -92,6 +95,10 @@ def get_asistente(request: Request) -> AsistenteIA:
     return request.app.state.asistente
 
 
+def get_prediccion(request: Request) -> PrediccionServicio:
+    return request.app.state.prediccion
+
+
 async def usuario_actual(
     authorization: str | None = Header(default=None),
     laravel: LaravelClient = Depends(get_laravel),
@@ -150,3 +157,21 @@ async def chat(
             iteraciones=resultado.iteraciones,
         ),
     )
+
+
+@app.get("/api/v1/prediccion")
+async def prediccion(
+    horizonte: int = Query(default=3, ge=1, le=12, description="Meses a proyectar."),
+    producto_id: int | None = Query(default=None, ge=1),
+    _usuario: dict[str, Any] = Depends(usuario_actual),
+    servicio: PrediccionServicio = Depends(get_prediccion),
+) -> dict[str, Any]:
+    """Pronóstico de demanda (regresión lineal), métricas del modelo y compras recomendadas."""
+    try:
+        plan = await servicio.generar(horizonte, producto_id)
+    except HistorialInsuficiente as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except LaravelApiError as error:
+        raise HTTPException(status_code=502 if error.status_code < 500 else 503, detail=error.mensaje) from error
+
+    return {"status": "success", "message": "Pronóstico de demanda generado.", "data": plan}

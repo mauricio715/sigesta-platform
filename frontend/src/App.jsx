@@ -9,6 +9,7 @@ import KardexPage from './pages/KardexPage';
 import OperacionesPage from './pages/OperacionesPage';
 import TrazabilidadPage from './pages/TrazabilidadPage';
 import IAChatPage from './pages/IAChatPage';
+import PrediccionPage from './pages/PrediccionPage';
 import DespachosPage from './pages/DespachosPage';
 import ReportesPage from './pages/ReportesPage';
 import OrdenesProduccionPage from './pages/OrdenesProduccionPage';
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="despachos" element={<DespachosPage />} />
         <Route path="trazabilidad" element={<TrazabilidadPage />} />
         <Route path="reportes" element={<ReportesPage />} />
+        <Route path="predicciones" element={<PrediccionPage />} />
         <Route path="asistente" element={<IAChatPage />} />
 
         {/* Administración: solo rol admin (el backend también lo exige) */}

@@ -14,6 +14,8 @@ class Alerta extends Model
     public const PREVENTIVA_VENCIMIENTO = 'PREVENTIVA_VENCIMIENTO';
     public const VENCIMIENTO_CRITICO = 'VENCIMIENTO_CRITICO';
     public const STOCK_MINIMO = 'STOCK_MINIMO';
+    /** Compra recomendada por el pronóstico de demanda (regresión lineal + BOM + FEFO) */
+    public const ABASTECIMIENTO_PREVISTO = 'ABASTECIMIENTO_PREVISTO';
 
     public const PRIORIDAD_BAJA = 'BAJA';
     public const PRIORIDAD_MEDIA = 'MEDIA';

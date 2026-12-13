@@ -86,6 +86,30 @@ class LaravelClient:
         )
 
     # ------------------------------------------------------------------
+    #  Datos del módulo de predicción de demanda (solo lectura)
+    # ------------------------------------------------------------------
+
+    async def get_ventas_historicas(self, producto_id: int | None = None) -> dict[str, Any]:
+        return await self._get("ventas-historicas", {"producto_id": producto_id})
+
+    async def get_recetas_activas(self) -> list[dict[str, Any]]:
+        """Recetas activas (BOM) de todos los productos; recorre las páginas de la API."""
+        recetas: list[dict[str, Any]] = []
+        pagina = 1
+        while True:
+            respuesta = await self._get("recetas", {"activa": True, "per_page": 100, "page": pagina})
+            recetas.extend(respuesta.get("data", []))
+            ultima = (respuesta.get("meta") or {}).get("last_page", 1)
+            if pagina >= ultima:
+                return recetas
+            pagina += 1
+
+    async def get_stock_insumos(self) -> list[dict[str, Any]]:
+        """Insumos con TODOS sus lotes vigentes en orden FEFO (hasta 50 por insumo)."""
+        respuesta = await self._get("inventario/resumen", {"tipo": "INSUMO", "max_lotes": 50})
+        return (respuesta.get("data") or {}).get("insumos", [])
+
+    # ------------------------------------------------------------------
     #  Verificación del usuario que chatea (con SU token, no el de servicio)
     # ------------------------------------------------------------------
 

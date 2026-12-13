@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, PackagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, PackagePlus, RefreshCw, Trash2, TrendingUp } from 'lucide-react';
 import { alertasApi, inventarioApi, movimientosApi } from '../api/services';
 import { mensajeError } from '../api/client';
 import { useCargar } from '../hooks/useCargar';
@@ -146,6 +146,14 @@ export default function DashboardPage() {
                       className="inline-flex min-h-11 items-center gap-2 rounded-md px-4 font-medium text-petroleo ring-1 ring-inset ring-linea hover:bg-concreto"
                     >
                       <PackagePlus className="size-4" aria-hidden /> Registrar compra
+                    </Link>
+                  )}
+                  {alerta.tipo_alerta === 'ABASTECIMIENTO_PREVISTO' && (
+                    <Link
+                      to="/predicciones"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-md px-4 font-medium text-petroleo ring-1 ring-inset ring-linea hover:bg-concreto"
+                    >
+                      <TrendingUp className="size-4" aria-hidden /> Ver pronóstico
                     </Link>
                   )}
                   <Boton variante="secundario" icono={Check} cargando={marcando === alerta.id} onClick={() => marcarLeida(alerta)}>

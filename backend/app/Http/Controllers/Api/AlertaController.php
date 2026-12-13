@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\RegistrarAbastecimientoRequest;
 use App\Http\Resources\AlertaResource;
 use App\Models\Alerta;
+use App\Services\AbastecimientoPrevistoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,7 +16,7 @@ class AlertaController extends ApiController
      * GET /api/v1/alertas
      *   estado          = pendientes (por defecto) | leidas | todas
      *   nivel_prioridad = ALTA | MEDIA | BAJA
-     *   tipo_alerta     = PREVENTIVA_VENCIMIENTO | VENCIMIENTO_CRITICO | STOCK_MINIMO
+     *   tipo_alerta     = PREVENTIVA_VENCIMIENTO | VENCIMIENTO_CRITICO | STOCK_MINIMO | ABASTECIMIENTO_PREVISTO
      *
      * Orden: criticidad (ALTA primero) y luego las más recientes.
      */
@@ -23,7 +25,7 @@ class AlertaController extends ApiController
         $filtros = $request->validate([
             'estado' => ['nullable', Rule::in(['pendientes', 'leidas', 'todas'])],
             'nivel_prioridad' => ['nullable', Rule::in([Alerta::PRIORIDAD_ALTA, Alerta::PRIORIDAD_MEDIA, Alerta::PRIORIDAD_BAJA])],
-            'tipo_alerta' => ['nullable', Rule::in([Alerta::PREVENTIVA_VENCIMIENTO, Alerta::VENCIMIENTO_CRITICO, Alerta::STOCK_MINIMO])],
+            'tipo_alerta' => ['nullable', Rule::in([Alerta::PREVENTIVA_VENCIMIENTO, Alerta::VENCIMIENTO_CRITICO, Alerta::STOCK_MINIMO, Alerta::ABASTECIMIENTO_PREVISTO])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
@@ -52,5 +54,22 @@ class AlertaController extends ApiController
             new AlertaResource($alerta->load(['lote', 'insumo', 'producto'])),
             'Alerta marcada como leída.',
         );
+    }
+
+    /**
+     * POST /api/v1/alertas/abastecimiento-previsto
+     * Registra (o actualiza) alertas de compra derivadas del pronóstico de demanda.
+     * Idempotente: una alerta abierta por insumo.
+     */
+    public function registrarAbastecimiento(RegistrarAbastecimientoRequest $request, AbastecimientoPrevistoService $servicio): JsonResponse
+    {
+        $r = $servicio->registrar($request->validated('items'), $request->boolean('resolver_pendientes'));
+
+        return $this->success([
+            'creadas' => $r['creadas'],
+            'actualizadas' => $r['actualizadas'],
+            'resueltas' => $r['resueltas'],
+            'alertas' => AlertaResource::collection(collect($r['alertas'])->each->load(['lote', 'insumo', 'producto'])),
+        ], sprintf('Alertas de abastecimiento: %d creada(s), %d actualizada(s).', $r['creadas'], $r['actualizadas']), 201);
     }
 }

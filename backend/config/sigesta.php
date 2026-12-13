@@ -60,4 +60,16 @@ return [
         'token_dias' => (int) env('SIGESTA_IA_TOKEN_DIAS', 90),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Historial de ventas (pronóstico de demanda)
+    |--------------------------------------------------------------------------
+    | Último mes del historial sintético que carga BrunetteHistorialSeeder.
+    | Fijo para que el seeder (y las métricas del modelo) sean reproducibles.
+    */
+
+    'historial' => [
+        'hasta' => env('SIGESTA_HISTORIAL_HASTA', '2026-10'),
+    ],
+
 ];

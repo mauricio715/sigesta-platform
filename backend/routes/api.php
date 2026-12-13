@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ProveedorController;
 use App\Http\Controllers\Api\RecetaController;
 use App\Http\Controllers\Api\ReporteController;
 use App\Http\Controllers\Api\TrazabilidadController;
+use App\Http\Controllers\Api\VentaHistoricaController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -95,9 +96,14 @@ Route::prefix('v1')->group(function () {
         // Alertas
         Route::get('alertas', [AlertaController::class, 'index'])->name('alertas.index');
         Route::patch('alertas/{alerta}/leer', [AlertaController::class, 'marcarLeida'])->name('alertas.leer');
+        Route::post('alertas/abastecimiento-previsto', [AlertaController::class, 'registrarAbastecimiento'])->name('alertas.abastecimiento');
+
+        // Ventas históricas (entrada del pronóstico; el token de IA puede leerlas)
+        Route::get('ventas-historicas', [VentaHistoricaController::class, 'index'])->name('ventas-historicas.index');
 
         // ---------- Solo administrador ----------
         Route::middleware('role:admin')->group(function () {
+            Route::post('ventas-historicas/importar', [VentaHistoricaController::class, 'importar'])->name('ventas-historicas.importar');
             Route::apiResource('insumos', InsumoController::class)->only(['store', 'update', 'destroy']);
             Route::apiResource('productos', ProductoController::class)->only(['store', 'update', 'destroy']);
             Route::apiResource('clientes', ClienteController::class)
