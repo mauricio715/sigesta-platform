@@ -2,11 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\Exceptions\StockInsuficienteException;
 use App\Models\Insumo;
 use App\Models\Lote;
 use App\Models\User;
 use App\Services\LoteService;
-use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -49,11 +49,12 @@ class ConsumoFefoTest extends TestCase
     // =====================================================================
     public function test_consume_primero_el_lote_que_vence_antes(): void
     {
-        // ARRANGE: Lote A (vence en 20 días, 40 lt) | Lote B (vence en 10 días, 30 lt)
+        // ARRANGE: Lote A llega primero (vence en 20 días, 40 lt)
+        //          Lote B llega después (vence en 10 días, 30 lt)
         $loteA = $this->crearLote('LEC-A', diasParaVencer: 20, cantidad: 40);
         $loteB = $this->crearLote('LEC-B', diasParaVencer: 10, cantidad: 30);
 
-        // ACT: Pedimos 35 lt para producción
+        // ACT: Se solicitan 35 lt para producción
         $this->service->descontarStockInsumo(
             $this->leche->id,
             35,
@@ -75,37 +76,46 @@ class ConsumoFefoTest extends TestCase
     }
 
     // =====================================================================
-    // PRUEBA 2: Control de Stock Insuficiente
+    // PRUEBA 2: Control de stock insuficiente (y atomicidad)
     // =====================================================================
     public function test_falla_si_el_stock_es_insuficiente(): void
     {
-        // ARRANGE: Solo tenemos un lote con 20 lt
-        $this->crearLote('LEC-A', diasParaVencer: 10, cantidad: 20);
+        // ARRANGE: Solo existe un lote con 20 lt
+        $lote = $this->crearLote('LEC-A', diasParaVencer: 10, cantidad: 20);
 
-        // ASSERT: Esperamos que la función lance una excepción por falta de stock
-        $this->expectException(Exception::class);
+        try {
+            // ACT: Se intenta consumir 50 lt (más de lo existente)
+            $this->service->descontarStockInsumo(
+                $this->leche->id,
+                50,
+                $this->operador->id,
+                'Orden de prueba fallida'
+            );
 
-        // ACT: Intentamos consumir 50 lt (más de lo existente)
-        $this->service->descontarStockInsumo(
-            $this->leche->id,
-            50,
-            $this->operador->id,
-            'Orden de prueba fallida'
-        );
+            $this->fail('Se esperaba StockInsuficienteException.');
+        } catch (StockInsuficienteException $e) {
+            // ASSERT: El error informa lo requerido y lo disponible
+            $this->assertSame('50.000', $e->cantidadRequerida);
+            $this->assertSame('20.000', $e->cantidadDisponible);
+        }
+
+        // ASSERT: Atomicidad, no se modificó nada
+        $this->assertSame('20.000', $lote->fresh()->cantidad_actual);
+        $this->assertDatabaseCount('movimientos_inventario', 0);
     }
 
     // =====================================================================
-    // PRUEBA 3: Inocuidad (Ignorar lotes vencidos)
+    // PRUEBA 3: Inocuidad (ignorar lotes vencidos)
     // =====================================================================
     public function test_ignora_lotes_vencidos(): void
     {
-        // ARRANGE: Creamos un lote que venció HACE 2 DÍAS (-2)
+        // ARRANGE: Lote que venció hace 2 días (todavía marcado ACTIVO)
         $this->crearLote('LEC-VENCIDO', diasParaVencer: -2, cantidad: 50);
 
-        // ASSERT: Debe lanzar un error porque no hay stock VÁLIDO disponible
-        $this->expectException(Exception::class);
+        // ASSERT: Debe lanzar la excepción porque no hay stock VIGENTE
+        $this->expectException(StockInsuficienteException::class);
 
-        // ACT: Intentar consumir del inventario
+        // ACT: Se intenta consumir 10 lt del inventario
         $this->service->descontarStockInsumo(
             $this->leche->id,
             10,
@@ -115,20 +125,22 @@ class ConsumoFefoTest extends TestCase
     }
 
     // =====================================================================
-    // Helper para la creación de lotes respetando restricciones SQL
+    // Helper: crea un lote de leche respetando las restricciones SQL
     // =====================================================================
     private function crearLote(string $codigo, int $diasParaVencer, float $cantidad): Lote
     {
-        // La fecha de fabricación siempre debe ser anterior a la fecha de vencimiento
-        $fechaVencimiento = now()->addDays($diasParaVencer)->toDateString();
-        $fechaFabricacion = now()->addDays($diasParaVencer - 5)->toDateString(); // Fabricado 5 días antes de vencer
+        $fechaVencimiento = now()->addDays($diasParaVencer);
+
+        // Fabricado 30 días antes de vencer: siempre en el pasado
+        // y siempre anterior a la fecha de vencimiento
+        $fechaFabricacion = $fechaVencimiento->copy()->subDays(30);
 
         $lote = Lote::create([
             'codigo_lote' => $codigo,
             'tipo_item' => Lote::TIPO_INSUMO,
             'insumo_id' => $this->leche->id,
-            'fecha_fabricacion' => $fechaFabricacion,
-            'fecha_vencimiento' => $fechaVencimiento,
+            'fecha_fabricacion' => $fechaFabricacion->toDateString(),
+            'fecha_vencimiento' => $fechaVencimiento->toDateString(),
             'cantidad_inicial' => $cantidad,
             'cantidad_actual' => $cantidad,
             'estado' => Lote::ESTADO_ACTIVO,
