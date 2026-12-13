@@ -74,7 +74,7 @@ flowchart LR
 
 &#x20;   API --> DB\[(MySQL 8<br/>sigesta\_db)]
 
-&#x20;   IA -- LLM --> G\[Groq API<br/>llama-3.3-70b]
+&#x20;   IA -- LLM --> G\[Groq API<br/>gpt-oss-120b]
 
 ```
 
@@ -222,7 +222,7 @@ Completar en `ai-service/.env`:
 
 GROQ\_API\_KEY=tu\_api\_key\_de\_groq
 
-GROQ\_MODEL=llama-3.3-70b-versatile
+GROQ\_MODEL=openai/gpt-oss-120b
 
 IA\_SERVICE\_TOKEN=token\_generado\_en\_el\_paso\_anterior
 

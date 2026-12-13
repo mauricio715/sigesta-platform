@@ -18,7 +18,7 @@ class Settings:
     groq_api_key: str
     laravel_api_base_url: str
     ia_service_token: str
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     max_iteraciones_herramientas: int = 5
     max_caracteres_herramienta: int = 12_000
     timeout_laravel: float = 15.0
@@ -44,7 +44,7 @@ def get_settings() -> Settings:
         groq_api_key=os.environ["GROQ_API_KEY"],
         laravel_api_base_url=os.environ["LARAVEL_API_BASE_URL"].rstrip("/"),
         ia_service_token=os.environ["IA_SERVICE_TOKEN"],
-        groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
         max_iteraciones_herramientas=int(os.getenv("MAX_ITERACIONES_HERRAMIENTAS", "5")),
         max_caracteres_herramienta=int(os.getenv("MAX_CARACTERES_HERRAMIENTA", "12000")),
         timeout_laravel=float(os.getenv("TIMEOUT_LARAVEL_SEGUNDOS", "15")),
